@@ -44,16 +44,18 @@ html, body { margin: 0; padding: 0; height: 100%; background: #1a1712; overflow:
 		<noscript>This game needs JavaScript.</noscript>
 <!-- packed files -->
 		<script>
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":3661400,"index.wasm":22594609},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":5110036,"index.wasm":22594609},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 // Filled in by tools/finish_web.py: the engine (gzipped, so every host sends it small) and the
 // game data, under names that change with their contents: {"index.wasm": [name, bytes, zipped], ...}
-const FILES = {"index.wasm": ["engine.9f27210db3.bin", 5222610, true], "index.pck": ["game.7546846fba.bin", 3661400, false]};
+// "campus.pck" is not needed for the menu: it comes after the others, while the game starts.
+const FILES = {"index.wasm": ["engine.9f27210db3.bin", 5222610, true], "index.pck": ["game.2e262f7092.bin", 821335, true], "campus.pck": ["campus.60e001615b.bin", 4184601, true]};
 const bar = document.querySelector('#bar i'), say = document.getElementById('say'), cover = document.getElementById('cover');
+const FIRST = Object.keys(FILES || {}).filter((f) => f !== 'campus.pck');
 const got = {}, realFetch = window.fetch.bind(window);
 
 function progress() {
 	let n = 0, all = 0;
-	for (const f in FILES) { n += got[f] || 0; all += FILES[f][1]; }
+	for (const f of FIRST) { n += got[f] || 0; all += FILES[f][1]; }
 	bar.style.width = Math.round(n / all * 90) + '%';
 	const mb = (x) => (x / 1048576).toFixed(1);
 	say.textContent = n < all ? 'Getting the game: ' + mb(n) + ' of ' + mb(all) + ' MB' : 'Starting the game';
@@ -82,7 +84,11 @@ async function big(f) {
 	let body = new ReadableStream({
 		async pull(c) {
 			const { done, value } = await reader.read();
-			if (done) { got[f] = size; progress(); c.close(); return; }
+			if (done) {
+				got[f] = size; progress(); c.close();
+				if (campusState === 'wait' && !campusAsked && FIRST.every((x) => got[x] >= FILES[x][1])) { campusAsked = true; getCampus(); }
+				return;
+			}
 			got[f] = Math.min(size, (got[f] || 0) + value.byteLength); progress(); c.enqueue(value);
 		},
 	});
@@ -90,9 +96,10 @@ async function big(f) {
 	return new Response(body, { status: 200, headers: { 'Content-Type': type } });
 }
 const later = [], early = {};
+let campusAsked = false;
 if (FILES) {
 	// ask for them now, before the engine's own script is here
-	for (const f in FILES) { early[f] = big(f); early[f].catch(() => {}); }
+	for (const f of FIRST) { early[f] = big(f); early[f].catch(() => {}); }
 	window.fetch = function (input, init) {
 		const f = String(typeof input === 'string' ? input : input.url).split('?')[0].split('/').pop();
 		if (!FILES[f]) return realFetch(input, init);
@@ -111,11 +118,41 @@ function trouble(err) {
 	say.append(document.createElement('br'), b);
 }
 
+// The rest of the game. The game asks campusPack() how far it is: "none" (this build is in one
+// piece), "wait <MB so far> <MB in all>", "ready" (it lies in /campus.pck now) or "again" (no net,
+// a new try is under way).
+let game = null, campus = null, campusState = FILES && FILES['campus.pck'] ? 'wait' : 'none', up = false;
+async function getCampus() {
+	try {
+		got['campus.pck'] = 0;
+		campus = await (await big('campus.pck')).arrayBuffer();
+		campusState = 'here';
+		if (up) keep();
+	} catch (err) {
+		console.warn(err);
+		campusState = 'again';
+		setTimeout(getCampus, 3000);
+	}
+}
+window.campusPack = function () {
+	if (campusState === 'here') {
+		game.copyToFS('/campus.pck', campus);
+		campus = null;
+		campusState = 'ready';
+	}
+	const mb = (x) => (x / 1048576).toFixed(1);
+	return campusState === 'wait' ? 'wait ' + mb(got['campus.pck'] || 0) + ' ' + mb(FILES['campus.pck'][1]) : campusState;
+};
+
+async function keep() {
+	while (later.length) try { await later.shift()(); } catch (e) { /* no room: next visit asks again */ }
+}
+
 // The game calls this when its own first screen is up.
 window.gameReady = function () {
 	bar.style.width = '100%';
 	requestAnimationFrame(() => cover.remove());
-	setTimeout(async () => { for (const l of later) try { await l(); } catch (e) { /* no room: next visit asks again */ } }, 1500);
+	setTimeout(() => { up = true; keep(); }, 1500);
 };
 		</script>
 		<script src="index.js"></script>
@@ -123,7 +160,8 @@ window.gameReady = function () {
 (function () {
 	const missing = Engine.getMissingFeatures({ threads: false });
 	if (missing.length) { trouble('this browser is missing ' + missing.join(', ')); return; }
-	new Engine(GODOT_CONFIG).startGame({
+	game = new Engine(GODOT_CONFIG);
+	game.startGame({
 		onProgress(now, all) { if (!FILES && all > 0) bar.style.width = Math.round(now / all * 90) + '%'; },
 	}).catch(trouble);
 }());
