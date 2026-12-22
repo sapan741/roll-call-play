@@ -4,90 +4,27 @@
 		<meta charset="utf-8">
 		<meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1.0">
 		<title>JNV Connect</title>
+		<meta name="mobile-web-app-capable" content="yes">
+		<meta name="apple-mobile-web-app-capable" content="yes">
+		<meta name="theme-color" content="#1a1712">
+		<link rel="preload" as="image" href="cover.jpg">
 		<style>
-html, body, #canvas {
-	margin: 0;
-	padding: 0;
-	border: 0;
-}
-
-body {
-	color: white;
-	background-color: black;
-	overflow: hidden;
-	touch-action: none;
-}
-
-#canvas {
-	display: block;
-}
-
-#canvas:focus {
-	outline: none;
-}
-
-#status, #status-splash, #status-progress {
-	position: absolute;
-	left: 0;
-	right: 0;
-}
-
-#status, #status-splash {
-	top: 0;
-	bottom: 0;
-}
-
-#status {
-	background-color: #242424;
-	display: flex;
-	flex-direction: column;
-	justify-content: center;
-	align-items: center;
-	visibility: hidden;
-}
-
-#status-splash {
-	max-height: 100%;
-	max-width: 100%;
-	margin: auto;
-}
-
-#status-splash.show-image--false {
-	display: none;
-}
-
-#status-splash.fullsize--true {
-	height: 100%;
-	width: 100%;
-	object-fit: contain;
-}
-
-#status-splash.use-filter--false {
-	image-rendering: pixelated;
-}
-
-#status-progress, #status-notice {
-	display: none;
-}
-
-#status-progress {
-	bottom: 10%;
-	width: 50%;
-	margin: 0 auto;
-}
-
-#status-notice {
-	background-color: #5b3943;
-	border-radius: 0.5rem;
-	border: 1px solid #9b3943;
-	color: #e0e0e0;
-	font-family: 'Noto Sans', 'Droid Sans', Arial, sans-serif;
-	line-height: 1.3;
-	margin: 0 2rem;
-	overflow: hidden;
-	padding: 1rem;
-	text-align: center;
-	z-index: 1;
+html, body { margin: 0; padding: 0; height: 100%; background: #1a1712; overflow: hidden; touch-action: none; }
+#canvas { display: block; margin: 0; padding: 0; border: 0; }
+#canvas:focus { outline: none; }
+#cover { position: fixed; inset: 0; z-index: 5; background: #1a1712 url(cover.jpg) 70% center / cover no-repeat;
+	color: #f5efe0; font: 17px/1.4 -apple-system, "Noto Sans", system-ui, sans-serif; }
+#cover::before { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(26,23,18,.92), rgba(26,23,18,.55) 35%, rgba(26,23,18,0) 62%); }
+#words { position: absolute; left: max(4.4vw, env(safe-area-inset-left)); top: 50%; transform: translateY(-50%); width: min(34vw, 440px); min-width: 250px; }
+#words h1 { margin: 0 0 .1em; font-size: clamp(28px, 4.4vw, 54px); line-height: 1.1; color: #f2d08a; font-weight: 600; }
+#words p { margin: 0 0 1.3em; }
+#bar { height: 12px; border-radius: 6px; background: #332e26; overflow: hidden; }
+#bar i { display: block; height: 100%; width: 0; border-radius: 6px; background: #f2d08a; transition: width .2s; }
+#say { margin-top: .7em; font-size: 15px; color: #cfc6b3; min-height: 1.4em; }
+#say button { margin-top: .8em; padding: .7em 1.4em; border: 0; border-radius: 8px; background: #f2d08a; color: #1a1712; font: inherit; font-weight: 600; }
+@media (orientation: portrait) {
+	#cover::before { background: linear-gradient(0deg, rgba(26,23,18,.95), rgba(26,23,18,.6) 35%, rgba(26,23,18,0) 60%); }
+	#words { top: auto; bottom: 9%; transform: none; width: 82vw; }
 }
 		</style>
 		<link id="-gd-engine-icon" rel="icon" type="image/png" href="index.icon.png" />
@@ -95,124 +32,100 @@ body {
 
 	</head>
 	<body>
-		<canvas id="canvas">
-			Your browser does not support the canvas tag.
-		</canvas>
-
-		<noscript>
-			Your browser does not support JavaScript.
-		</noscript>
-
-		<div id="status">
-			<img id="status-splash" class="show-image--true fullsize--true use-filter--true" src="index.png" alt="">
-			<progress id="status-progress"></progress>
-			<div id="status-notice"></div>
+		<canvas id="canvas">Your browser cannot show this game.</canvas>
+		<div id="cover">
+			<div id="words">
+				<h1>JNV CONNECT</h1>
+				<p>Navyug Vidyalaya campus</p>
+				<div id="bar"><i></i></div>
+				<div id="say">Starting</div>
+			</div>
 		</div>
+		<noscript>This game needs JavaScript.</noscript>
+<!-- packed files -->
+		<script>
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":2087972,"index.wasm":22594609},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+// Filled in by tools/finish_web.py: the engine (gzipped, so every host sends it small) and the
+// game data, under names that change with their contents: {"index.wasm": [name, bytes, zipped], ...}
+const FILES = {"index.wasm": ["engine.9f27210db3.bin", 5222610, true], "index.pck": ["game.7d56a925ad.bin", 2087972, false]};
+const bar = document.querySelector('#bar i'), say = document.getElementById('say'), cover = document.getElementById('cover');
+const got = {}, realFetch = window.fetch.bind(window);
 
+function progress() {
+	let n = 0, all = 0;
+	for (const f in FILES) { n += got[f] || 0; all += FILES[f][1]; }
+	bar.style.width = Math.round(n / all * 90) + '%';
+	const mb = (x) => (x / 1048576).toFixed(1);
+	say.textContent = n < all ? 'Getting the game: ' + mb(n) + ' of ' + mb(all) + ' MB' : 'Starting the game';
+}
+
+// One of the big files: from this phone's own store when it is there, else from the net, and
+// then kept for the next visit. Old versions are thrown out.
+async function big(f) {
+	const [name, size, zipped] = FILES[f];
+	const type = f.endsWith('.wasm') ? 'application/wasm' : 'application/octet-stream';
+	let store = null, res = null;
+	try { store = await caches.open('jnv-game'); res = await store.match(name, { ignoreVary: true }); } catch (e) { store = null; }
+	if (!res) {
+		res = await realFetch(name);
+		if (!res.ok) throw new Error('Could not get ' + name + ' (' + res.status + ')');
+		if (store) {
+			const copy = res.clone();
+			later.push(async () => {
+				await store.put(name, new Response(await copy.blob()));     // without the host's headers
+				const now = Object.values(FILES).map((x) => x[0]);
+				for (const k of await store.keys()) if (!now.includes(k.url.split('/').pop())) await store.delete(k);
+			});
+		}
+	}
+	const reader = res.body.getReader();
+	let body = new ReadableStream({
+		async pull(c) {
+			const { done, value } = await reader.read();
+			if (done) { got[f] = size; progress(); c.close(); return; }
+			got[f] = Math.min(size, (got[f] || 0) + value.byteLength); progress(); c.enqueue(value);
+		},
+	});
+	if (zipped) body = body.pipeThrough(new DecompressionStream('gzip'));
+	return new Response(body, { status: 200, headers: { 'Content-Type': type } });
+}
+const later = [], early = {};
+if (FILES) {
+	// ask for them now, before the engine's own script is here
+	for (const f in FILES) { early[f] = big(f); early[f].catch(() => {}); }
+	window.fetch = function (input, init) {
+		const f = String(typeof input === 'string' ? input : input.url).split('?')[0].split('/').pop();
+		if (!FILES[f]) return realFetch(input, init);
+		const r = early[f] || big(f);
+		early[f] = null;
+		return r;
+	};
+}
+
+function trouble(err) {
+	console.error(err);
+	say.textContent = 'The game could not start: ' + (err && err.message ? err.message : err);
+	const b = document.createElement('button');
+	b.textContent = 'Try again';
+	b.onclick = () => location.reload();
+	say.append(document.createElement('br'), b);
+}
+
+// The game calls this when its own first screen is up.
+window.gameReady = function () {
+	bar.style.width = '100%';
+	requestAnimationFrame(() => cover.remove());
+	setTimeout(async () => { for (const l of later) try { await l(); } catch (e) { /* no room: next visit asks again */ } }, 1500);
+};
+		</script>
 		<script src="index.js"></script>
 		<script>
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":2633932,"index.wasm":38034280},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
-const GODOT_THREADS_ENABLED = false;
-const engine = new Engine(GODOT_CONFIG);
-
 (function () {
-	const statusOverlay = document.getElementById('status');
-	const statusProgress = document.getElementById('status-progress');
-	const statusNotice = document.getElementById('status-notice');
-
-	let initializing = true;
-	let statusMode = '';
-
-	function setStatusMode(mode) {
-		if (statusMode === mode || !initializing) {
-			return;
-		}
-		if (mode === 'hidden') {
-			statusOverlay.remove();
-			initializing = false;
-			return;
-		}
-		statusOverlay.style.visibility = 'visible';
-		statusProgress.style.display = mode === 'progress' ? 'block' : 'none';
-		statusNotice.style.display = mode === 'notice' ? 'block' : 'none';
-		statusMode = mode;
-	}
-
-	function setStatusNotice(text) {
-		while (statusNotice.lastChild) {
-			statusNotice.removeChild(statusNotice.lastChild);
-		}
-		const lines = text.split('\n');
-		lines.forEach((line) => {
-			statusNotice.appendChild(document.createTextNode(line));
-			statusNotice.appendChild(document.createElement('br'));
-		});
-	}
-
-	function displayFailureNotice(err) {
-		console.error(err);
-		if (err instanceof Error) {
-			setStatusNotice(err.message);
-		} else if (typeof err === 'string') {
-			setStatusNotice(err);
-		} else {
-			setStatusNotice('An unknown error occurred.');
-		}
-		setStatusMode('notice');
-		initializing = false;
-	}
-
-	const missing = Engine.getMissingFeatures({
-		threads: GODOT_THREADS_ENABLED,
-	});
-
-	if (missing.length !== 0) {
-		if (GODOT_CONFIG['serviceWorker'] && GODOT_CONFIG['ensureCrossOriginIsolationHeaders'] && 'serviceWorker' in navigator) {
-			let serviceWorkerRegistrationPromise;
-			try {
-				serviceWorkerRegistrationPromise = navigator.serviceWorker.getRegistration();
-			} catch (err) {
-				serviceWorkerRegistrationPromise = Promise.reject(new Error('Service worker registration failed.'));
-			}
-			// There's a chance that installing the service worker would fix the issue
-			Promise.race([
-				serviceWorkerRegistrationPromise.then((registration) => {
-					if (registration != null) {
-						return Promise.reject(new Error('Service worker already exists.'));
-					}
-					return registration;
-				}).then(() => engine.installServiceWorker()),
-				// For some reason, `getRegistration()` can stall
-				new Promise((resolve) => {
-					setTimeout(() => resolve(), 2000);
-				}),
-			]).then(() => {
-				// Reload if there was no error.
-				window.location.reload();
-			}).catch((err) => {
-				console.error('Error while registering service worker:', err);
-			});
-		} else {
-			// Display the message as usual
-			const missingMsg = 'Error\nThe following features required to run Godot projects on the Web are missing:\n';
-			displayFailureNotice(missingMsg + missing.join('\n'));
-		}
-	} else {
-		setStatusMode('progress');
-		engine.startGame({
-			'onProgress': function (current, total) {
-				if (current > 0 && total > 0) {
-					statusProgress.value = current;
-					statusProgress.max = total;
-				} else {
-					statusProgress.removeAttribute('value');
-					statusProgress.removeAttribute('max');
-				}
-			},
-		}).then(() => {
-			setStatusMode('hidden');
-		}, displayFailureNotice);
-	}
+	const missing = Engine.getMissingFeatures({ threads: false });
+	if (missing.length) { trouble('this browser is missing ' + missing.join(', ')); return; }
+	new Engine(GODOT_CONFIG).startGame({
+		onProgress(now, all) { if (!FILES && all > 0) bar.style.width = Math.round(now / all * 90) + '%'; },
+	}).catch(trouble);
 }());
 		</script>
 	</body>
