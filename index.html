@@ -22,6 +22,20 @@ html, body { margin: 0; padding: 0; height: 100%; background: #1a1712; overflow:
 #bar i { display: block; height: 100%; width: 0; border-radius: 6px; background: #f2d08a; transition: width .2s; }
 #say { margin-top: .7em; font-size: 15px; color: #cfc6b3; min-height: 1.4em; }
 #say button { margin-top: .8em; padding: .7em 1.4em; border: 0; border-radius: 8px; background: #f2d08a; color: #1a1712; font: inherit; font-weight: 600; }
+/* Typing on a phone (see window.typing): unseen boxes over the drawn ones, and one of them at the
+   top of the screen, over a dark sheet, while it is typed in. */
+#typing .box { position: fixed; z-index: 6; box-sizing: border-box; margin: 0; padding: 0 12px; border: 0; border-radius: 8px; outline: none; resize: none;
+	font: 18px/1.3 -apple-system, "Noto Sans", system-ui, sans-serif; background: transparent; color: transparent; -webkit-text-fill-color: transparent; caret-color: transparent;
+	-webkit-appearance: none; appearance: none; -webkit-tap-highlight-color: transparent; touch-action: none; }
+#typing .box:not(.on):-webkit-autofill { transition: background-color 99999s; }
+#typing .box::placeholder { color: transparent; -webkit-text-fill-color: transparent; }
+#typing .box.on { z-index: 8; background: #332c22; color: #f5efe0; -webkit-text-fill-color: #f5efe0; caret-color: #f2d08a; box-shadow: 0 0 0 2px #f2d08a; clip-path: none !important; touch-action: auto; }
+#typing textarea.box.on { padding: 8px 12px; }
+#typing .box.on::placeholder { color: #a79d8b; -webkit-text-fill-color: #a79d8b; }
+#sheet { display: none; position: fixed; inset: 0; z-index: 7; background: rgba(26,23,18,.88); touch-action: none; }
+#sheet.on { display: block; }
+#sheet span, #sheet button { position: absolute; font: 600 15px/20px -apple-system, "Noto Sans", system-ui, sans-serif; color: #f2d08a; }
+#sheet button { height: 44px; padding: 0 8px; border: 0; border-radius: 8px; background: #f2d08a; color: #1a1712; font-size: 17px; white-space: nowrap; touch-action: none; }
 @media (orientation: portrait) {
 	#cover { background-size: auto 70%; background-position: 78% top; }
 	#cover::before { background: linear-gradient(0deg, #1a1712 30%, rgba(26,23,18,.55) 36%, rgba(26,23,18,0) 48%); }
@@ -74,12 +88,12 @@ html, body { margin: 0; padding: 0; height: 100%; background: #1a1712; overflow:
 		<noscript>This game needs JavaScript.</noscript>
 <!-- packed files -->
 		<script>
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":14636244,"index.wasm":22594609},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":14937488,"index.wasm":22594609},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 // Filled in by tools/finish_web.py: the engine (gzipped, so every host sends it small) and the
 // game data, under names that change with their contents: {"index.wasm": [name, bytes, zipped], ...}
 // "campus.pck" is not needed for the menu: it comes after the others, while the game starts.
 // "voices/NAME.res" come one after the other when the game asks for them.
-const FILES = {"index.wasm": ["engine.9f27210db3.bin", 5222610, true], "index.pck": ["game.73cef27831.bin", 1066250, true], "campus.pck": ["campus.4900183101.bin", 5127433, true], "voices/around.res": ["voice_around.d250f034bd.bin", 825932, false], "voices/beds.res": ["voice_beds.d2733fd9eb.bin", 667006, false], "voices/c6.res": ["voice_c6.9a9c587a6e.bin", 1165922, false], "voices/c7.res": ["voice_c7.f9f4e96f93.bin", 825624, false], "voices/c8.res": ["voice_c8.74e5606406.bin", 533670, false], "voices/campus.res": ["voice_campus.d68b804f8c.bin", 756156, false], "voices/day.res": ["voice_day.d034b4a280.bin", 1231342, false], "voices/drive.res": ["voice_drive.dd87d01fbc.bin", 441700, false], "voices/home.res": ["voice_home.0b038b35bc.bin", 493726, false], "voices/hostel.res": ["voice_hostel.763ccd455e.bin", 1279150, false]};
+const FILES = {"index.wasm": ["engine.9f27210db3.bin", 5222610, true], "index.pck": ["game.babdf6eb9f.bin", 1109431, true], "campus.pck": ["campus.ee617ae930.bin", 5128340, true], "voices/around.res": ["voice_around.d250f034bd.bin", 825932, false], "voices/beds.res": ["voice_beds.d2733fd9eb.bin", 667006, false], "voices/c6.res": ["voice_c6.311b6c4bb8.bin", 1389662, false], "voices/c7.res": ["voice_c7.f9f4e96f93.bin", 825624, false], "voices/c8.res": ["voice_c8.74e5606406.bin", 533670, false], "voices/campus.res": ["voice_campus.968f167fad.bin", 784208, false], "voices/day.res": ["voice_day.d034b4a280.bin", 1231342, false], "voices/drive.res": ["voice_drive.dd87d01fbc.bin", 441700, false], "voices/home.res": ["voice_home.0b038b35bc.bin", 493726, false], "voices/hostel.res": ["voice_hostel.763ccd455e.bin", 1279150, false]};
 const bar = document.querySelector('#bar i'), say = document.getElementById('say'), cover = document.getElementById('cover');
 const FIRST = Object.keys(FILES || {}).filter((f) => f.startsWith('index.'));
 // The game is silent while its page is out of sight, or its birds and music would go on there.
@@ -225,6 +239,160 @@ window.gameReady = function () {
 	requestAnimationFrame(() => cover.remove());
 	setTimeout(() => { up = true; keep(); }, 1500);
 };
+		</script>
+		<script>
+// Typing with a phone's own keyboard. A browser opens it only for a finger on a real text box, so
+// the game (scripts/typing.gd) says where its boxes are and a real one lies unseen over each. The
+// one that is typed in moves to the top of the screen, where no keyboard covers it, next to a
+// button for the next box or for sending. typing(list) sets the boxes and answers "off" on a
+// computer without a touch screen; typed() gives what has happened since the last time.
+(function () {
+	const query = (q) => window.matchMedia && matchMedia(q).matches;
+	let touch = query('(pointer: coarse)'), news = [], order = [], on = null, tall = 0, small = false;
+	window.addEventListener('touchstart', () => { touch = true; }, { capture: true, passive: true });
+	const boxes = {}, canvas = document.getElementById('canvas'), eye = window.visualViewport;
+	const form = document.createElement('form'), sheet = document.createElement('div'), name = document.createElement('span'), go = document.createElement('button');
+	form.id = 'typing'; form.noValidate = true; form.action = '#';
+	sheet.id = 'sheet'; go.type = 'button'; sheet.append(name, go);
+	form.append(sheet); document.body.append(form);
+	form.addEventListener('submit', (e) => e.preventDefault());
+	const tell = (b, k, v) => news.push({ id: b.id, k, v });
+
+	// the engine calls its canvas back at times, which would put the keyboard away
+	const back = canvas.focus.bind(canvas);
+	canvas.focus = (o) => { if (!on) back(o); };
+
+	function make(d) {
+		const el = document.createElement(d.many ? 'textarea' : 'input'), b = { id: d.id, el, n: -1 };
+		el.className = 'box'; el.name = 'box' + d.id;
+		// 'change' as well: some browsers fill in a saved password without 'input'
+		for (const t of ['input', 'change']) el.addEventListener(t, () => tell(b, 'text', el.value));
+		el.addEventListener('focus', () => { on = b; tall = seen().h; small = false; tell(b, 'in'); place(); });
+		// by tapping the next box or a button of ours the typing goes on, so wait for that
+		el.addEventListener('blur', () => { tell(b, 'text', el.value); setTimeout(() => { if (on === b) { on = null; rest(); } }, 60); });
+		el.addEventListener('keydown', (e) => {
+			if (e.key === 'Escape') el.blur();
+			if (e.key === 'Enter' && !d.many && !e.isComposing) { e.preventDefault(); next(); }
+		});
+		for (const t of ['keydown', 'keypress', 'keyup', 'paste', 'copy', 'cut']) el.addEventListener(t, (e) => e.stopPropagation());
+		// a finger that moves over an unseen box scrolls the card under it
+		let y = 0, drag = false;
+		el.addEventListener('touchstart', (e) => { y = e.touches[0].clientY; drag = false; }, { passive: true });
+		el.addEventListener('touchmove', (e) => {
+			if (on === b) return;
+			const dy = e.touches[0].clientY - y;
+			if (!drag && Math.abs(dy) < 8) return;
+			drag = true; y += dy; tell(b, 'drag', dy / canvas.clientHeight);
+			if (e.cancelable) e.preventDefault();
+		}, { passive: false });
+		el.addEventListener('touchend', (e) => { if (drag && e.cancelable) e.preventDefault(); });
+		el.addEventListener('wheel', (e) => { if (on !== b) tell(b, 'drag', -e.deltaY / canvas.clientHeight); }, { passive: true });
+		form.append(el);
+		return b;
+	}
+
+	// The part of the page that the keyboard leaves free.
+	const seen = () => eye ? { x: eye.offsetLeft, y: eye.offsetTop, w: eye.width, h: eye.height } : { x: 0, y: 0, w: innerWidth, h: innerHeight };
+
+	function place() {
+		const c = canvas.getBoundingClientRect(), s = seen();
+		for (const b of order) {
+			const d = b.d, st = b.el.style, [x, y, w, h] = d.at;
+			b.el.classList.toggle('on', on === b);
+			if (on === b) continue;
+			const more = Math.max(0, Math.min(5, (40 - h * c.height) / 2));       // a little more room for a finger
+			st.left = c.left + x * c.width + 'px'; st.top = c.top + y * c.height - more + 'px';
+			st.width = w * c.width + 'px'; st.height = h * c.height + 2 * more + 'px';
+			const cut = (a) => Math.max(0, a) + 'px', top = (d.seen[1] - y) * c.height, bottom = (y + h - d.seen[1] - d.seen[3]) * c.height;
+			const gone = d.seen[2] <= 0 || d.seen[3] <= 0;
+			st.clipPath = gone ? 'inset(50%)' : 'inset(' + cut(top > 1 ? top + more : 0) + ' 0 ' + cut(bottom > 1 ? bottom + more : 0) + ' 0)';
+			st.pointerEvents = gone ? 'none' : '';
+			if (gone) { st.top = c.top + 'px'; }
+		}
+		sheet.classList.toggle('on', !!on);
+		if (!on) return;
+		const edge = Math.max(12, s.w * 0.05), last = order.indexOf(on) >= order.length - 1, st = on.el.style;
+		go.textContent = last ? on.d.go : 'Next'; name.textContent = on.d.label;
+		const wide = Math.max(76, Math.min(190, go.textContent.length * 10 + 24));
+		const high = on.d.many ? Math.max(44, Math.min(120, s.h - 60)) : 44;
+		name.style.left = s.x + edge + 'px'; name.style.top = s.y + 8 + 'px';
+		st.left = s.x + edge + 'px'; st.top = s.y + 34 + 'px'; st.width = s.w - 2 * edge - wide - 10 + 'px'; st.height = high + 'px';
+		go.style.width = wide + 'px'; go.style.left = s.x + s.w - edge - wide + 'px'; go.style.top = s.y + 34 + 'px';
+	}
+
+	// The keyboard is gone: the page goes back to where it was, and the game listens again.
+	function rest() {
+		place();
+		window.scrollTo(0, 0);
+		if (!document.activeElement || document.activeElement === document.body) canvas.focus({ preventScroll: true });
+	}
+
+	function next() {
+		const i = order.indexOf(on);
+		if (i < 0) return;
+		if (i < order.length - 1) { order[i + 1].el.focus({ preventScroll: true }); return; }
+		tell(on, 'text', on.el.value);
+		if (!on.d.many) tell(on, 'go');
+		if (!on.d.stay) on.el.blur();
+	}
+
+	// pressing the button or the sheet must not take the keyboard away by itself
+	const press = (el, f) => {
+		el.addEventListener('touchstart', (e) => { if (e.target === el) e.preventDefault(); }, { passive: false });
+		el.addEventListener('mousedown', (e) => { if (e.target === el) e.preventDefault(); });
+		el.addEventListener('touchend', (e) => { if (e.target === el) { e.preventDefault(); f(); } });
+		el.addEventListener('click', (e) => { if (e.target === el) f(); });
+	};
+	press(go, next);
+	press(sheet, () => { if (on) on.el.blur(); });
+
+	function moved() {
+		if (on) {
+			// Android can put the keyboard away and leave the box as it was
+			const h = seen().h;
+			if (h < tall - 90) small = true;
+			else if (small && h > tall - 40) { on.el.blur(); return; }
+		}
+		place();
+	}
+	if (eye) { eye.addEventListener('resize', moved); eye.addEventListener('scroll', place); }
+	window.addEventListener('resize', () => { if (!on) tall = 0; place(); });
+
+	window.typing = function (list) {
+		if (!touch) list = [];
+		const now = new Set(list.map((d) => d.id));
+		for (const id in boxes) if (!now.has(id)) {
+			const b = boxes[id];
+			delete boxes[id];
+			const mine = on === b;
+			if (mine) on = null;
+			b.el.remove();
+			if (mine) rest();
+		}
+		order = list.map((d) => {
+			const b = boxes[d.id] = boxes[d.id] || make(d), el = b.el, put = (k, v) => { if (el.getAttribute(k) !== v) el.setAttribute(k, v); };
+			b.d = d;
+			if (!d.many) put('type', d.secret ? 'password' : d.mail ? 'email' : 'text');
+			put('autocomplete', d.auto); put('aria-label', d.label); put('placeholder', d.hint);
+			put('autocapitalize', d.mail || /password/.test(d.auto) ? 'none' : d.caps);
+			if (d.mail || /password/.test(d.auto)) { put('autocorrect', 'off'); put('spellcheck', 'false'); }
+			if (d.mail) put('inputmode', 'email');
+			if (d.max > 0) put('maxlength', String(d.max));
+			if (b.n !== d.set[0]) { b.n = d.set[0]; if (el.value !== d.set[1]) el.value = d.set[1]; }
+			return b;
+		});
+		order.forEach((b, i) => { if (!b.d.many) b.el.setAttribute('enterkeyhint', i < order.length - 1 ? 'next' : b.d.stay ? 'send' : 'go'); });
+		if (!on) sheet.classList.remove('on');
+		place();
+		return touch ? 'on' : 'off';
+	};
+	window.typed = function () {
+		if (!news.length) return '';
+		const s = JSON.stringify(news);
+		news = [];
+		return s;
+	};
+})();
 		</script>
 		<script src="index.js"></script>
 		<script>
