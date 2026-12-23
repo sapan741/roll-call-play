@@ -93,7 +93,7 @@ const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"e
 // game data, under names that change with their contents: {"index.wasm": [name, bytes, zipped], ...}
 // "campus.pck" is not needed for the menu: it comes after the others, while the game starts.
 // "voices/NAME.res" come one after the other when the game asks for them.
-const FILES = {"index.wasm": ["engine.9f27210db3.bin", 5222610, true], "index.pck": ["game.babdf6eb9f.bin", 1109431, true], "campus.pck": ["campus.ee617ae930.bin", 5128340, true], "voices/around.res": ["voice_around.d250f034bd.bin", 825932, false], "voices/beds.res": ["voice_beds.d2733fd9eb.bin", 667006, false], "voices/c6.res": ["voice_c6.311b6c4bb8.bin", 1389662, false], "voices/c7.res": ["voice_c7.f9f4e96f93.bin", 825624, false], "voices/c8.res": ["voice_c8.74e5606406.bin", 533670, false], "voices/campus.res": ["voice_campus.968f167fad.bin", 784208, false], "voices/day.res": ["voice_day.d034b4a280.bin", 1231342, false], "voices/drive.res": ["voice_drive.dd87d01fbc.bin", 441700, false], "voices/home.res": ["voice_home.0b038b35bc.bin", 493726, false], "voices/hostel.res": ["voice_hostel.763ccd455e.bin", 1279150, false]};
+const FILES = {"index.wasm": ["engine.9f27210db3.bin", 5222610, true], "index.pck": ["game.60a48cf2a8.bin", 1109431, true], "campus.pck": ["campus.ee617ae930.bin", 5128340, true], "voices/around.res": ["voice_around.d250f034bd.bin", 825932, false], "voices/beds.res": ["voice_beds.d2733fd9eb.bin", 667006, false], "voices/c6.res": ["voice_c6.311b6c4bb8.bin", 1389662, false], "voices/c7.res": ["voice_c7.f9f4e96f93.bin", 825624, false], "voices/c8.res": ["voice_c8.74e5606406.bin", 533670, false], "voices/campus.res": ["voice_campus.968f167fad.bin", 784208, false], "voices/day.res": ["voice_day.d034b4a280.bin", 1231342, false], "voices/drive.res": ["voice_drive.dd87d01fbc.bin", 441700, false], "voices/home.res": ["voice_home.0b038b35bc.bin", 493726, false], "voices/hostel.res": ["voice_hostel.763ccd455e.bin", 1279150, false]};
 const bar = document.querySelector('#bar i'), say = document.getElementById('say'), cover = document.getElementById('cover');
 const FIRST = Object.keys(FILES || {}).filter((f) => f.startsWith('index.'));
 // The game is silent while its page is out of sight, or its birds and music would go on there.
@@ -113,8 +113,83 @@ function progress() {
 	let n = 0, all = 0;
 	for (const f of FIRST) { n += got[f] || 0; all += FILES[f][1]; }
 	bar.style.width = Math.round(n / all * 90) + '%';
-	const mb = (x) => (x / 1048576).toFixed(1);
-	say.textContent = n < all ? 'Getting the game: ' + mb(n) + ' of ' + mb(all) + ' MB' : 'Starting the game';
+	const mb = (x) => (x / 1048576).toFixed(1), tries = Math.max(0, ...FIRST.map((f) => stopped[f] || 0));
+	if (tries < 3) say.textContent = n >= all ? 'Starting the game' : (tries ? 'The internet stopped for a moment, trying again: ' : 'Getting the game: ') + mb(n) + ' of ' + mb(all) + ' MB';
+	else if (!say.querySelector('button')) {
+		say.textContent = 'The download has stopped at ' + mb(n) + ' of ' + mb(all) + ' MB. Is the internet on?';
+		const b = document.createElement('button');
+		b.textContent = 'Tap to try again';
+		b.onclick = () => { say.textContent = 'Trying again'; again(); };
+		say.append(document.createElement('br'), b);
+	}
+}
+
+// A phone's connection can stop in the middle of a file without any error, and the browser then
+// waits for ever. So a download that brings nothing for a while is dropped and goes on from
+// where it was, by itself, and at once when the player taps or the net comes back. After a second
+// stop the rest is asked for in small pieces, which come through where one long download does not.
+const QUIET = 10000, ANSWER = 20000, PIECE = 524288, stopped = {};     // ms without a byte, ms for an answer; file -> tries in vain
+let waiting = [];
+function again() { const w = waiting; waiting = []; w.forEach((f) => f()); }
+window.addEventListener('online', again);
+const pause = (ms) => new Promise((r) => { waiting.push(r); setTimeout(r, ms); });
+
+function steady(f, name, size, whole) {
+	let at = 0, skip = 0, reader = null, stop = null, hurt = 0, end = size;
+	const watch = async (ms, what) => {
+		const t = setTimeout(() => stop.abort(), ms);
+		try { return await what; } finally { clearTimeout(t); }
+	};
+	return new ReadableStream({
+		async pull(c) {
+			for (;;) {
+				try {
+					if (!reader) {
+						stop = new AbortController();
+						end = hurt > 1 ? Math.min(size, at + PIECE) : size;
+						const from = { signal: stop.signal };
+						if (hurt) { from.cache = 'no-store'; from.headers = { Range: 'bytes=' + at + '-' + (end - 1) }; }
+						const res = await watch(ANSWER, realFetch(name, from));
+						if (res.status === 404 || res.status === 410) { await renew(); }
+						if (!res.ok) throw new Error('Could not get ' + name + ' (' + res.status + ')');
+						skip = 0;
+						if (res.status !== 206) { skip = at; end = size; }                // a host that always sends the whole file
+						reader = res.body.getReader();
+					}
+					let { done, value } = await watch(QUIET, reader.read());
+					if (done) {
+						if (at < end) throw new Error(name + ' broke off');
+						if (at < size) { reader = null; continue; }
+						got[f] = size; progress(); c.close(); whole();
+						return;
+					}
+					if (skip) { const n = Math.min(skip, value.byteLength); skip -= n; value = value.subarray(n); }
+					if (!value.byteLength) continue;
+					at += value.byteLength;
+					stopped[f] = 0; got[f] = Math.min(size, at); progress(); c.enqueue(value);
+					return;
+				} catch (err) {
+					console.warn(err);
+					if (stop) stop.abort();
+					reader = null; hurt++;
+					stopped[f] = (stopped[f] || 0) + 1; progress();
+					await pause(stopped[f] < 3 ? 700 : 5000);
+				}
+			}
+		},
+		cancel() { if (stop) stop.abort(); },
+	});
+}
+
+// The file is not there any more: a new version has come out while this browser still had the old
+// page. Get the new page, once.
+async function renew() {
+	let been = null;
+	try { been = sessionStorage.getItem('renewed'); sessionStorage.setItem('renewed', '1'); } catch (e) { been = '1'; }
+	if (been) return;
+	await realFetch(location.href.split('#')[0], { cache: 'reload' });
+	location.reload();
+	await new Promise(() => {});
 }
 
 // One of the big files: from this phone's own store when it is there, else from the net, and
@@ -123,29 +198,33 @@ async function big(f) {
 	const [name, size, zipped] = FILES[f];
 	const type = f.endsWith('.wasm') ? 'application/wasm' : 'application/octet-stream';
 	let store = null, res = null;
-	try { store = await caches.open('jnv-game'); res = await store.match(name, { ignoreVary: true }); } catch (e) { store = null; }
-	if (!res) {
-		res = await realFetch(name);
-		if (!res.ok) throw new Error('Could not get ' + name + ' (' + res.status + ')');
-		if (store) {
-			const copy = res.clone();
-			later.push(async () => {
-				await store.put(name, new Response(await copy.blob()));     // without the host's headers
-				const now = Object.values(FILES).map((x) => x[0]);
-				for (const k of await store.keys()) if (!now.includes(k.url.split('/').pop())) await store.delete(k);
-			});
-		}
-	}
-	const reader = res.body.getReader();
+	try {
+		store = await caches.open('jnv-game');
+		const had = await store.match(name, { ignoreVary: true }), b = had && await had.blob();
+		if (b && b.size === size) res = new Response(b);
+	} catch (e) { store = null; }
+	const parts = [];
+	const whole = () => {
+		if (store && !res) later.push(async () => {
+			await store.put(name, new Response(new Blob(parts)));
+			parts.length = 0;
+			const now = Object.values(FILES).map((x) => x[0]);
+			for (const k of await store.keys()) if (!now.includes(k.url.split('/').pop())) await store.delete(k);
+		});
+		if (campusState === 'wait' && !campusAsked && FIRST.every((x) => got[x] >= FILES[x][1])) { campusAsked = true; getCampus(); }
+	};
+	const reader = (res ? res.body : steady(f, name, size, whole)).getReader();
 	let body = new ReadableStream({
 		async pull(c) {
 			const { done, value } = await reader.read();
 			if (done) {
-				got[f] = size; progress(); c.close();
-				if (campusState === 'wait' && !campusAsked && FIRST.every((x) => got[x] >= FILES[x][1])) { campusAsked = true; getCampus(); }
+				if (res) { got[f] = size; progress(); whole(); }
+				c.close();
 				return;
 			}
-			got[f] = Math.min(size, (got[f] || 0) + value.byteLength); progress(); c.enqueue(value);
+			if (res) { got[f] = Math.min(size, (got[f] || 0) + value.byteLength); progress(); }
+			else if (store) parts.push(value.slice());
+			c.enqueue(value);
 		},
 	});
 	if (zipped) body = body.pipeThrough(new DecompressionStream('gzip'));
@@ -394,15 +473,29 @@ window.gameReady = function () {
 	};
 })();
 		</script>
-		<script src="index.js"></script>
 		<script>
+// The engine's own script. When it does not come it is asked for again; the first to arrive starts the game.
 (function () {
-	const missing = Engine.getMissingFeatures({ threads: false });
-	if (missing.length) { trouble('this browser is missing ' + missing.join(', ')); return; }
-	game = new Engine(GODOT_CONFIG);
-	game.startGame({
-		onProgress(now, all) { if (!FILES && all > 0) bar.style.width = Math.round(now / all * 90) + '%'; },
-	}).catch(trouble);
+	let started = false;
+	function start() {
+		if (started || typeof Engine === 'undefined') return;
+		started = true;
+		const missing = Engine.getMissingFeatures({ threads: false });
+		if (missing.length) { trouble('this browser is missing ' + missing.join(', ')); return; }
+		game = new Engine(GODOT_CONFIG);
+		game.startGame({
+			onProgress(now, all) { if (!FILES && all > 0) bar.style.width = Math.round(now / all * 90) + '%'; },
+		}).catch(trouble);
+	}
+	(async function ask(n) {
+		const s = document.createElement('script');
+		s.src = 'index.js' + (n ? '?again=' + n : '');
+		s.onload = start;
+		const failed = new Promise((r) => { s.onerror = r; });
+		document.body.append(s);
+		await Promise.race([failed.then(() => pause(3000)), pause(ANSWER)]);
+		if (!started) ask(n + 1);
+	})(0);
 }());
 		</script>
 	</body>
