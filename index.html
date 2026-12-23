@@ -74,14 +74,25 @@ html, body { margin: 0; padding: 0; height: 100%; background: #1a1712; overflow:
 		<noscript>This game needs JavaScript.</noscript>
 <!-- packed files -->
 		<script>
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":13340552,"index.wasm":22594609},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":14636244,"index.wasm":22594609},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 // Filled in by tools/finish_web.py: the engine (gzipped, so every host sends it small) and the
 // game data, under names that change with their contents: {"index.wasm": [name, bytes, zipped], ...}
 // "campus.pck" is not needed for the menu: it comes after the others, while the game starts.
 // "voices/NAME.res" come one after the other when the game asks for them.
-const FILES = {"index.wasm": ["engine.9f27210db3.bin", 5222610, true], "index.pck": ["game.95c0f8e366.bin", 1034503, true], "campus.pck": ["campus.320d108a99.bin", 4900131, true], "voices/beds.res": ["voice_beds.a5e234ab06.bin", 647760, false], "voices/c6.res": ["voice_c6.f7132c7c87.bin", 1133510, false], "voices/c7.res": ["voice_c7.eb2613885e.bin", 802117, false], "voices/c8.res": ["voice_c8.aac400dfe3.bin", 518480, false], "voices/campus.res": ["voice_campus.e7b16bdbe6.bin", 733607, false], "voices/day.res": ["voice_day.518fdf82cd.bin", 1197840, false], "voices/drive.res": ["voice_drive.e8924fd464.bin", 429651, false], "voices/home.res": ["voice_home.79a4929f2c.bin", 480340, false], "voices/hostel.res": ["voice_hostel.f3d21b9668.bin", 1244336, false]};
+const FILES = {"index.wasm": ["engine.9f27210db3.bin", 5222610, true], "index.pck": ["game.73cef27831.bin", 1066250, true], "campus.pck": ["campus.4900183101.bin", 5127433, true], "voices/around.res": ["voice_around.d250f034bd.bin", 825932, false], "voices/beds.res": ["voice_beds.d2733fd9eb.bin", 667006, false], "voices/c6.res": ["voice_c6.9a9c587a6e.bin", 1165922, false], "voices/c7.res": ["voice_c7.f9f4e96f93.bin", 825624, false], "voices/c8.res": ["voice_c8.74e5606406.bin", 533670, false], "voices/campus.res": ["voice_campus.d68b804f8c.bin", 756156, false], "voices/day.res": ["voice_day.d034b4a280.bin", 1231342, false], "voices/drive.res": ["voice_drive.dd87d01fbc.bin", 441700, false], "voices/home.res": ["voice_home.0b038b35bc.bin", 493726, false], "voices/hostel.res": ["voice_hostel.763ccd455e.bin", 1279150, false]};
 const bar = document.querySelector('#bar i'), say = document.getElementById('say'), cover = document.getElementById('cover');
 const FIRST = Object.keys(FILES || {}).filter((f) => f.startsWith('index.'));
+// The game is silent while its page is out of sight, or its birds and music would go on there.
+if (window.AudioContext) {
+	const sounds = [];
+	window.AudioContext = class extends window.AudioContext { constructor(...a) { super(...a); sounds.push(this); } };
+	document.addEventListener('visibilitychange', () => {
+		for (const c of sounds) {
+			if (document.hidden && c.state === 'running') { c.quiet = true; c.suspend(); }
+			else if (!document.hidden && c.quiet) { c.quiet = false; c.resume(); }
+		}
+	});
+}
 const got = {}, realFetch = window.fetch.bind(window);
 
 function progress() {
