@@ -88,12 +88,12 @@ html, body { margin: 0; padding: 0; height: 100%; background: #1a1712; overflow:
 		<noscript>This game needs JavaScript.</noscript>
 <!-- packed files -->
 		<script>
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":14937488,"index.wasm":22594609},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":14949256,"index.wasm":22594609},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 // Filled in by tools/finish_web.py: the engine (gzipped, so every host sends it small) and the
 // game data, under names that change with their contents: {"index.wasm": [name, bytes, zipped], ...}
 // "campus.pck" is not needed for the menu: it comes after the others, while the game starts.
 // "voices/NAME.res" come one after the other when the game asks for them.
-const FILES = {"index.wasm": ["engine.9f27210db3.bin", 5222610, true], "index.pck": ["game.83e097f717.bin", 1109431, true], "campus.pck": ["campus.ee617ae930.bin", 5128340, true], "voices/around.res": ["voice_around.d250f034bd.bin", 825932, false], "voices/beds.res": ["voice_beds.d2733fd9eb.bin", 667006, false], "voices/c6.res": ["voice_c6.311b6c4bb8.bin", 1389662, false], "voices/c7.res": ["voice_c7.f9f4e96f93.bin", 825624, false], "voices/c8.res": ["voice_c8.74e5606406.bin", 533670, false], "voices/campus.res": ["voice_campus.968f167fad.bin", 784208, false], "voices/day.res": ["voice_day.d034b4a280.bin", 1231342, false], "voices/drive.res": ["voice_drive.dd87d01fbc.bin", 441700, false], "voices/home.res": ["voice_home.0b038b35bc.bin", 493726, false], "voices/hostel.res": ["voice_hostel.763ccd455e.bin", 1279150, false]};
+const FILES = {"index.wasm": ["engine.9f27210db3.bin", 5222610, true], "index.pck": ["game.849ddace0c.bin", 1121154, true], "campus.pck": ["campus.ee617ae930.bin", 5128340, true], "voices/around.res": ["voice_around.d250f034bd.bin", 825932, false], "voices/beds.res": ["voice_beds.d2733fd9eb.bin", 667006, false], "voices/c6.res": ["voice_c6.311b6c4bb8.bin", 1389662, false], "voices/c7.res": ["voice_c7.f9f4e96f93.bin", 825624, false], "voices/c8.res": ["voice_c8.74e5606406.bin", 533670, false], "voices/campus.res": ["voice_campus.968f167fad.bin", 784208, false], "voices/day.res": ["voice_day.d034b4a280.bin", 1231342, false], "voices/drive.res": ["voice_drive.dd87d01fbc.bin", 441700, false], "voices/home.res": ["voice_home.0b038b35bc.bin", 493726, false], "voices/hostel.res": ["voice_hostel.763ccd455e.bin", 1279150, false]};
 const bar = document.querySelector('#bar i'), say = document.getElementById('say'), cover = document.getElementById('cover');
 const FIRST = Object.keys(FILES || {}).filter((f) => f.startsWith('index.'));
 // The game is silent while its page is out of sight, or its birds and music would go on there.
@@ -469,6 +469,7 @@ window.gameReady = function () {
 			put('autocapitalize', d.mail || /password/.test(d.auto) ? 'none' : d.caps);
 			if (d.mail || /password/.test(d.auto)) { put('autocorrect', 'off'); put('spellcheck', 'false'); }
 			if (d.mail) put('inputmode', 'email');
+			if (d.digits) put('inputmode', 'numeric');
 			if (d.max > 0) put('maxlength', String(d.max));
 			if (b.n !== d.set[0]) { b.n = d.set[0]; if (el.value !== d.set[1]) el.value = d.set[1]; }
 			return b;
