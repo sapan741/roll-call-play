@@ -16,7 +16,7 @@ html, body { margin: 0; padding: 0; height: 100%; background: #1a1712; overflow:
 	color: #f5efe0; font: 17px/1.4 -apple-system, "Noto Sans", system-ui, sans-serif; }
 #cover::before { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(26,23,18,.92), rgba(26,23,18,.55) 35%, rgba(26,23,18,0) 62%); }
 #words { position: absolute; left: max(4.4vw, env(safe-area-inset-left)); top: 50%; transform: translateY(-50%); width: min(34vw, 440px); min-width: 250px; }
-#words h1 { margin: 0 0 .1em; font-size: clamp(28px, 4.4vw, 54px); line-height: 1.1; color: #f2d08a; font-weight: 600; }
+#words h1 { text-transform: uppercase; margin: 0 0 .1em; font-size: clamp(28px, 4.4vw, 54px); line-height: 1.1; color: #f2d08a; font-weight: 600; }
 #words p { margin: 0 0 1.3em; }
 #bar { height: 12px; border-radius: 6px; background: #332e26; overflow: hidden; }
 #bar i { display: block; height: 100%; width: 0; border-radius: 6px; background: #f2d08a; transition: width .2s; }
@@ -64,8 +64,8 @@ html, body { margin: 0; padding: 0; height: 100%; background: #1a1712; overflow:
 		<canvas id="canvas">Your browser cannot show this game.</canvas>
 		<div id="cover">
 			<div id="words">
-				<h1>JNV CONNECT</h1>
-				<p>Navyug Vidyalaya campus</p>
+				<h1>JNV Connect</h1>
+				<p>Navodaya campus</p>
 				<div id="bar"><i></i></div>
 				<div id="say">Starting</div>
 			</div>
@@ -73,11 +73,11 @@ html, body { margin: 0; padding: 0; height: 100%; background: #1a1712; overflow:
 		<noscript>This game needs JavaScript.</noscript>
 <!-- packed files -->
 		<script>
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":5989548,"index.wasm":22594609},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":5994820,"index.wasm":22594609},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 // Filled in by tools/finish_web.py: the engine (gzipped, so every host sends it small) and the
 // game data, under names that change with their contents: {"index.wasm": [name, bytes, zipped], ...}
 // "campus.pck" is not needed for the menu: it comes after the others, while the game starts.
-const FILES = {"index.wasm": ["engine.9f27210db3.bin", 5222610, true], "index.pck": ["game.03a194eed9.bin", 992649, true], "campus.pck": ["campus.e4c9999261.bin", 4790562, true]};
+const FILES = {"index.wasm": ["engine.9f27210db3.bin", 5222610, true], "index.pck": ["game.f623b76792.bin", 997591, true], "campus.pck": ["campus.e4c9999261.bin", 4790562, true]};
 const bar = document.querySelector('#bar i'), say = document.getElementById('say'), cover = document.getElementById('cover');
 const FIRST = Object.keys(FILES || {}).filter((f) => f !== 'campus.pck');
 const got = {}, realFetch = window.fetch.bind(window);
