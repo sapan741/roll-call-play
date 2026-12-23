@@ -93,7 +93,7 @@ const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"e
 // game data, under names that change with their contents: {"index.wasm": [name, bytes, zipped], ...}
 // "campus.pck" is not needed for the menu: it comes after the others, while the game starts.
 // "voices/NAME.res" come one after the other when the game asks for them.
-const FILES = {"index.wasm": ["engine.9f27210db3.bin", 5222610, true], "index.pck": ["game.60a48cf2a8.bin", 1109431, true], "campus.pck": ["campus.ee617ae930.bin", 5128340, true], "voices/around.res": ["voice_around.d250f034bd.bin", 825932, false], "voices/beds.res": ["voice_beds.d2733fd9eb.bin", 667006, false], "voices/c6.res": ["voice_c6.311b6c4bb8.bin", 1389662, false], "voices/c7.res": ["voice_c7.f9f4e96f93.bin", 825624, false], "voices/c8.res": ["voice_c8.74e5606406.bin", 533670, false], "voices/campus.res": ["voice_campus.968f167fad.bin", 784208, false], "voices/day.res": ["voice_day.d034b4a280.bin", 1231342, false], "voices/drive.res": ["voice_drive.dd87d01fbc.bin", 441700, false], "voices/home.res": ["voice_home.0b038b35bc.bin", 493726, false], "voices/hostel.res": ["voice_hostel.763ccd455e.bin", 1279150, false]};
+const FILES = {"index.wasm": ["engine.9f27210db3.bin", 5222610, true], "index.pck": ["game.83e097f717.bin", 1109431, true], "campus.pck": ["campus.ee617ae930.bin", 5128340, true], "voices/around.res": ["voice_around.d250f034bd.bin", 825932, false], "voices/beds.res": ["voice_beds.d2733fd9eb.bin", 667006, false], "voices/c6.res": ["voice_c6.311b6c4bb8.bin", 1389662, false], "voices/c7.res": ["voice_c7.f9f4e96f93.bin", 825624, false], "voices/c8.res": ["voice_c8.74e5606406.bin", 533670, false], "voices/campus.res": ["voice_campus.968f167fad.bin", 784208, false], "voices/day.res": ["voice_day.d034b4a280.bin", 1231342, false], "voices/drive.res": ["voice_drive.dd87d01fbc.bin", 441700, false], "voices/home.res": ["voice_home.0b038b35bc.bin", 493726, false], "voices/hostel.res": ["voice_hostel.763ccd455e.bin", 1279150, false]};
 const bar = document.querySelector('#bar i'), say = document.getElementById('say'), cover = document.getElementById('cover');
 const FIRST = Object.keys(FILES || {}).filter((f) => f.startsWith('index.'));
 // The game is silent while its page is out of sight, or its birds and music would go on there.
@@ -109,7 +109,9 @@ if (window.AudioContext) {
 }
 const got = {}, realFetch = window.fetch.bind(window);
 
+let over = false;     // the game cannot start here, and the page says why: no progress over that
 function progress() {
+	if (over) return;
 	let n = 0, all = 0;
 	for (const f of FIRST) { n += got[f] || 0; all += FILES[f][1]; }
 	bar.style.width = Math.round(n / all * 90) + '%';
@@ -231,8 +233,17 @@ async function big(f) {
 	return new Response(body, { status: 200, headers: { 'Content-Type': type } });
 }
 const later = [], early = {};
+
+// Without WebGL 2 there is no game, so say so before anything is downloaded.
+const draws = (function () {
+	try {
+		const gl = document.createElement('canvas').getContext('webgl2');
+		if (gl) { const x = gl.getExtension('WEBGL_lose_context'); if (x) x.loseContext(); }
+		return !!gl;
+	} catch (e) { return false; }
+})();
 let campusAsked = false;
-if (FILES) {
+if (FILES && draws) {
 	// ask for them now, before the engine's own script is here
 	for (const f of FIRST) { early[f] = big(f); early[f].catch(() => {}); }
 	window.fetch = function (input, init) {
@@ -244,9 +255,11 @@ if (FILES) {
 	};
 }
 
+const NO_3D = 'This browser cannot show 3D games. Open the link in Chrome or Safari on a newer phone or computer, or update this browser first.';
 function trouble(err) {
+	over = true;
 	console.error(err);
-	say.textContent = 'The game could not start: ' + (err && err.message ? err.message : err);
+	say.textContent = err === NO_3D ? NO_3D : 'The game could not start: ' + (err && err.message ? err.message : err);
 	const b = document.createElement('button');
 	b.textContent = 'Try again';
 	b.onclick = () => location.reload();
@@ -487,6 +500,7 @@ window.gameReady = function () {
 			onProgress(now, all) { if (!FILES && all > 0) bar.style.width = Math.round(now / all * 90) + '%'; },
 		}).catch(trouble);
 	}
+	if (!draws) { trouble(NO_3D); return; }
 	(async function ask(n) {
 		const s = document.createElement('script');
 		s.src = 'index.js' + (n ? '?again=' + n : '');
