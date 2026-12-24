@@ -2,7 +2,7 @@
 
 Play the latest prototype build in your browser: https://sapan741.github.io/roll-call-play/
 
-Works on phones (touch controls) and computers (keyboard and mouse). Version 0.24.2.
+Works on phones (touch controls) and computers (keyboard and mouse). Version 0.25.0.
 
 Android app, always the newest version: https://sapan741.github.io/roll-call-play/Memories.apk
 
